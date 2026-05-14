@@ -111,73 +111,7 @@ scale_channel_lagrange <- function(ch, scale_factor) {
   return(ch_new)
 }
 
-# ==================== HERMITE TOÀN CỤC (THEO SLIDE, CHẬM) ====================
-# Hàm tính đạo hàm xấp xỉ cho toàn bộ vector (dùng sai phân)
-approx_derivative <- function(y) {
-  n <- length(y)
-  dy <- numeric(n)
-  
-  if (n == 1){ 
-    return(0)
-  }
-  
-  dy[1] <- (y[2] - y[1])
-  dy[n] <- (y[n] - y[n-1])
-  
-  if (n > 2) {
-    for (i in 2:(n-1)) {
-      dy[i] <- (y[i+1] - y[i-1]) / 2
-    }
-  }  
-  
-  return(dy)
-}
-
-hermite_1d <- function(x_old, y_old, x_new) {
-  dy_old <- approx_derivative(y_old)
-  y_new <- numeric(length(x_new))
-  
-  for (i in seq_along(x_new)) {
-    x <- x_new[i]
-    if (x <= x_old[1]) {
-      y_new[i] <- y_old[1]
-    } else if (x >= x_old[length(x_old)]) {
-      y_new[i] <- y_old[length(y_old)]
-    } else {
-      y_new[i] <- HermiteInterp(x_old, y_old, dy_old, x)
-    }
-  }
-  return(y_new)
-}
-
-scale_channel_hermite <- function(ch, scale_factor) {
-  old_hang <- nrow(ch) 
-  old_cot <- ncol(ch)
-  
-  new_hang <- round(old_hang * scale_factor)
-  new_cot <- round(old_cot * scale_factor)
-  
-  x_new <- seq(1, old_cot, length.out = new_cot)
-  y_new <- seq(1, old_hang, length.out = new_hang)
-  
-  # Nội suy hàng
-  temp <- matrix(0, old_hang, new_cot)
-  for (i in 1:old_hang) {
-    temp[i,] <- hermite_1d(1:old_cot, ch[i,], x_new)
-  }
-  
-  # Nội suy cột
-  ch_new <- matrix(0, new_hang, new_cot)
-  for (j in 1:new_cot) {
-    ch_new[,j] <- hermite_1d(1:old_hang, temp[,j], y_new)
-  }
-  
-  ch_new <- pmax(0, pmin(1, ch_new))
-  
-  return(ch_new)
-}
-
-# ==================== HERMITE CỤC BỘ (CUBIC HERMITE, NHANH) ====================
+# ==================== HERMITE ====================
 
 hermite_cubic_segment <- function(x0, x1, y0, y1, dy0, dy1, x) {
   t <- (x - x0) / (x1 - x0)
@@ -246,15 +180,9 @@ scale_channel_hermite_piecewise <- function(ch, scale_factor) {
 
 # ==================== THỰC THI VỚI ẢNH THẬT ====================
 scale_factor <- 2
-file_path <- "D:/UserData/Documents/VJU.png"   # THAY ĐƯỜNG DẪN
-file_lagrange <- "D:/UserData/Documents/ket_qua_lagrange.png"   # THAY ĐƯỜNG DẪN
-file_hermite <- "D:/UserData/Documents/ket_qua_hermite_piece.png"   # THAY ĐƯỜNG DẪN
+file_path <- "D:/UserData/Documents/VJU.png"  
 img_original <- read_image_rgb(file_path)
-img_lagrange <- read_image_rgb(file_lagrange)
-img_hermite<- read_image_rgb(file_hermite)
 cat("Ảnh gốc:", dim(img_original), "\n")
-cat("Ảnh lagrange:", dim(img_lagrange), "\n")
-cat("Ảnh hermite:", dim(img_hermite), "\n")
 
 # Lagrange
 t1 <- system.time({
@@ -265,7 +193,7 @@ t1 <- system.time({
 })
 cat("Lagrange thời gian:", t1["elapsed"], "giây\n")
 
-# Hermite cục bộ
+# Hermite
 t2 <- system.time({
   img_hermite_piece <- array(0, dim = dim(img_lagrange))
   for (c in 1:3) {
@@ -274,22 +202,17 @@ t2 <- system.time({
 })
 cat("Hermite thời gian:", t2["elapsed"], "giây\n")
 
-# Hermite toàn cục
-chạy_toan_cuc <- FALSE  # đặt thành TRUE nếu bạn muốn thử (sẽ rất chậm)
-if (chạy_toan_cuc) {
-  t3 <- system.time({
-    img_hermite_global <- array(0, dim = dim(img_lagrange))
-    for (c in 1:3) {
-      img_hermite_global[,,c] <- scale_channel_hermite(img_original[,,c], scale_factor)
-    }
-  })
-  cat("Hermite toàn cục (theo slide) thời gian:", t3["elapsed"], "giây\n")
-  png::writePNG(img_hermite_global, "ket_qua_hermite_global.png")
-}
-
 # Lưu kết quả
 png::writePNG(img_original, "anh_goc.png")
 png::writePNG(img_lagrange, "ket_qua_lagrange.png")
 png::writePNG(img_hermite_piece, "ket_qua_hermite_piece.png")
 cat("✅ Đã lưu ảnh gốc, Lagrange, Hermite piecewise.\n")
 
+file_lagrange <- "D:/UserData/Documents/ket_qua_lagrange.png"   
+file_hermite <- "D:/UserData/Documents/ket_qua_hermite_piece.png"   
+
+img_lagrange <- read_image_rgb(file_lagrange)
+img_hermite<- read_image_rgb(file_hermite)
+
+cat("Ảnh lagrange:", dim(img_lagrange), "\n")
+cat("Ảnh hermite:", dim(img_hermite), "\n")
