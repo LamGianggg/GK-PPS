@@ -3,28 +3,32 @@ if (!require("jpeg")) install.packages("jpeg")
 library(png)
 library(jpeg)
 
-# -------------------- HÀM LAGRANGE CƠ BẢN --------------------
+# -------------------- HÀM LAGRANGE --------------------
 LargCoef <- function(xi, x, j) {
   N <- length(xi)
   Lj <- 1
+  
   for (k in 1:N) {
       if (j != k) {
         Lj <- Lj * (x - xi[k]) / (xi[j] - xi[k])
       }
   }
+  
   return(Lj)
 }
 
 LargInter <- function(xi, yi, x) {
   N <- length(xi)
   P <- 0
+
   for (j in 1:N){ 
     P <- P + LargCoef(xi, x, j) * yi[j]
   }
+
   return(P)
 }
 
-# -------------------- HÀM HERMITE CƠ BẢN (SLIDE) --------------------
+# -------------------- HÀM HERMITE CƠ BẢN --------------------
 DiffLj <- function(xi, x, j) {
   dx <- 1e-6
   Ljp <- LargCoef(xi, x + dx, j)
@@ -48,8 +52,9 @@ HermiteInterp <- function(xi, Fi, dFi, x) {
 # -------------------- HÀM ĐỌC ẢNH --------------------
 read_image_rgb <- function(file_path) {
   ext <- tolower(tools::file_ext(file_path))
-  img <- if (ext == "png") readPNG(file_path) else if (ext %in% c("jpg", "jpeg")) readJPEG(file_path) else stop("Chỉ hỗ trợ PNG/JPG")
-  
+  img <- if (ext == "png") readPNG(file_path) 
+      else if (ext %in% c("jpg", "jpeg")) readJPEG(file_path) 
+      else stop("Chỉ hỗ trợ PNG/JPG")  
   if (dim(img)[3] == 4){ 
     img <- img[,,1:3]
   }
@@ -120,6 +125,24 @@ hermite_cubic_segment <- function(x0, x1, y0, y1, dy0, dy1, x) {
   H01 <- -2*t^3 + 3*t^2
   H11 <- t^3 - t^2
   return(H00*y0 + H10*dy0*(x1-x0) + H01*y1 + H11*dy1*(x1-x0))
+}
+
+approx_derivative <- function(y, x) {
+  n <- length(y)
+  dy <- numeric(n)
+
+  if (n == 1) return(0)
+
+  dy[1] <- (y[2] - y[1]) / (x[2] - x[1])
+  dy[n] <- (y[n] - y[n-1]) / (x[n] - x[n-1])
+
+  if(n>2){
+    for (i in 2:(n-1)) {
+      dy[i] <- (y[i+1] - y[i-1]) / (x[i+1] - x[i-1])
+    }
+  }
+  
+  return(dy)
 }
 
 hermite_piecewise_1d <- function(x_old, y_old, x_new) {
